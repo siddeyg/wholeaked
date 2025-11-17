@@ -1,0 +1,11 @@
+--- a/main.go
++++ b/main.go
+@@ -406,7 +406,7 @@ func exifRead(file, field string) string {
+ 			}
+ 		}
+ 	}
+-	return os.DevNull
++	return ""
+ }
+
+ func copyFile(src, dest string) (err error) {

@@ -1,0 +1,11 @@
+--- a/main.go
++++ b/main.go
+@@ -98,7 +98,7 @@ func startProcess(baseFile, targetsFile, projectName string, binaryFlag, metada
+ 	}
+
+ 	if _, err := os.Stat(baseFile); os.IsNotExist(err) {
+-		color.Red("Targets file does not exist.")
++		color.Red("Base file does not exist.")
+ 		os.Exit(1)
+ 	}
+ 	err := os.Mkdir(projectDir, 0777)

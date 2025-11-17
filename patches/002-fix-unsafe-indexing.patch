@@ -1,0 +1,117 @@
+--- a/main.go
++++ b/main.go
+@@ -131,7 +131,14 @@ func startProcess(baseFile, targetsFile, projectName string, binaryFlag, metada
+ 	if sendgridFlag {
+ 		fmt.Println("Sending files with Sendgrid")
+ 		for _, line := range readTargets(dbPath) {
+-			sendWithSendgrid(strings.Split(line, ",")[0], strings.Split(line, ",")[1], configs["FROM_NAME"], configs["FROM_EMAIL"], configs["EMAIL_SUBJECT"], configs["EMAIL_TEMPLATE_PATH"], configs["EMAIL_CONTENT_TYPE"], strings.Split(line, ",")[4])
++			parts := strings.Split(line, ",")
++			if len(parts) < 5 {
++				color.Red("Invalid database format: " + line)
++				continue
++			}
++			name := parts[0]
++			email := parts[1]
++			filePath := parts[4]
++			sendWithSendgrid(name, email, configs["FROM_NAME"], configs["FROM_EMAIL"], configs["EMAIL_SUBJECT"], configs["EMAIL_TEMPLATE_PATH"], configs["EMAIL_CONTENT_TYPE"], filePath)
+ 		}
+ 	}
+ 	if sesFlag {
+@@ -137,7 +144,14 @@ func startProcess(baseFile, targetsFile, projectName string, binaryFlag, metada
+ 	if sesFlag {
+ 		fmt.Println("Sending files with AWS SES")
+ 		for _, line := range readTargets(dbPath) {
+-			sendWithSES(strings.Split(line, ",")[0], strings.Split(line, ",")[1], configs["FROM_NAME"], configs["FROM_EMAIL"], configs["EMAIL_SUBJECT"], configs["EMAIL_TEMPLATE_PATH"], configs["EMAIL_CONTENT_TYPE"], strings.Split(line, ",")[4], configs["AWS_REGION"])
++			parts := strings.Split(line, ",")
++			if len(parts) < 5 {
++				color.Red("Invalid database format: " + line)
++				continue
++			}
++			name := parts[0]
++			email := parts[1]
++			filePath := parts[4]
++			sendWithSES(name, email, configs["FROM_NAME"], configs["FROM_EMAIL"], configs["EMAIL_SUBJECT"], configs["EMAIL_TEMPLATE_PATH"], configs["EMAIL_CONTENT_TYPE"], filePath, configs["AWS_REGION"])
+ 		}
+ 	}
+ 	if smtpFlag {
+@@ -143,7 +157,14 @@ func startProcess(baseFile, targetsFile, projectName string, binaryFlag, metada
+ 	if smtpFlag {
+ 		fmt.Println("Sending files with the SMTP Server")
+ 		for _, line := range readTargets(dbPath) {
+-			sendWithSMTP(strings.Split(line, ",")[0], strings.Split(line, ",")[1], configs["FROM_NAME"], configs["FROM_EMAIL"], configs["EMAIL_SUBJECT"], configs["EMAIL_TEMPLATE_PATH"], configs["EMAIL_CONTENT_TYPE"], strings.Split(line, ",")[4])
++			parts := strings.Split(line, ",")
++			if len(parts) < 5 {
++				color.Red("Invalid database format: " + line)
++				continue
++			}
++			name := parts[0]
++			email := parts[1]
++			filePath := parts[4]
++			sendWithSMTP(name, email, configs["FROM_NAME"], configs["FROM_EMAIL"], configs["EMAIL_SUBJECT"], configs["EMAIL_TEMPLATE_PATH"], configs["EMAIL_CONTENT_TYPE"], filePath)
+ 		}
+ 	}
+
+@@ -190,9 +211,14 @@ func detectLeak(file, dbPath string) {
+ 	targets := readTargets(dbPath)
+ 	foundFlag := false
+ 	for _, target := range targets {
+-		signature := strings.Split(target, ",")[2]
+-		name := strings.ReplaceAll(strings.Split(target, ",")[0], " ", "_")
+-		fileHash := strings.Split(target, ",")[3]
++		parts := strings.Split(target, ",")
++		if len(parts) < 4 {
++			color.Red("Invalid database format: " + target)
++			continue
++		}
++		signature := parts[2]
++		name := strings.ReplaceAll(parts[0], " ", "_")
++		fileHash := parts[3]
+ 		binaryFlag, hashFlag, metadataFlag, watermarkFlag := detectSignature(file, signature, fileHash)
+ 		if hashFlag {
+ 			color.Magenta("File Hash Matched: " + name)
+@@ -548,8 +574,13 @@ func createLocalFiles(baseFile, projectName string, binaryFlag, metadataFlag, w
+ 	var fileHash string
+ 	for _, target := range targets {
+ 		if target != "" {
+-			signature := strings.Split(target, ",")[2]
+-			name := strings.ReplaceAll(strings.Split(target, ",")[0], " ", "_")
++			parts := strings.Split(target, ",")
++			if len(parts) < 3 {
++				color.Red("Invalid database format: " + target)
++				continue
++			}
++			signature := parts[2]
++			name := strings.ReplaceAll(parts[0], " ", "_")
+ 			privateDir := filepath.Join(fileDir, name)
+ 			err := os.Mkdir(privateDir, 0777)
+ 			if err != nil {
+@@ -660,7 +691,11 @@ func sendWithSendgrid(toName, toEmail, fromName, fromEmail, subject, bodyFile,
+ 	scanner := bufio.NewScanner(configFile)
+ 	for scanner.Scan() {
+ 		if strings.Contains(scanner.Text(), "SENDGRID_API_KEY") {
+-			apiKey := strings.TrimSpace(strings.ReplaceAll(strings.Split(scanner.Text(), "=")[1], "\"", ""))
++			parts := strings.Split(scanner.Text(), "=")
++			if len(parts) < 2 {
++				color.Red("Invalid CONFIG format for SENDGRID_API_KEY")
++				os.Exit(1)
++			}
++			apiKey := strings.TrimSpace(strings.ReplaceAll(parts[1], "\"", ""))
+ 			if apiKey == "" {
+ 				fmt.Println("No Sendgrid API Key is set in the CONFIG file")
+ 				os.Exit(1)
+@@ -849,8 +884,13 @@ func parseConfigFile() map[string]string {
+ 	var config = make(map[string]string)
+ 	for scanner.Scan() {
+ 		if strings.Contains(scanner.Text(), "=") {
+-			key := strings.TrimSpace(strings.Split(scanner.Text(), "=")[0])
+-			value := strings.TrimSpace(strings.ReplaceAll(strings.Split(scanner.Text(), "=")[1], "\"", ""))
++			parts := strings.Split(scanner.Text(), "=")
++			if len(parts) < 2 {
++				// Skip invalid lines
++				continue
++			}
++			key := strings.TrimSpace(parts[0])
++			value := strings.TrimSpace(strings.ReplaceAll(parts[1], "\"", ""))
+ 			config[key] = value
+ 		}
+ 	}

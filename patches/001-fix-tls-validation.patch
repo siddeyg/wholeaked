@@ -1,0 +1,11 @@
+--- a/main.go
++++ b/main.go
+@@ -826,7 +826,7 @@ func sendWithSMTP(toName, toEmail, fromName, fromEmail, subject, bodyFile, cont
+ 		os.Exit(1)
+ 	}
+ 	d := gomail.NewDialer(configs["SMTP_SERVER"], intPort, configs["SMTP_USERNAME"], configs["SMTP_PASSWORD"])
+-	d.TLSConfig = &tls.Config{InsecureSkipVerify: true}
++	d.TLSConfig = &tls.Config{InsecureSkipVerify: false}
+ 	if err := d.DialAndSend(m); err != nil {
+ 		color.Red("Email couldn't sent to : " + toName + " (" + toEmail + ")")
+ 		fmt.Println(err)

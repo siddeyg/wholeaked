@@ -1,0 +1,25 @@
+--- a/main.go
++++ b/main.go
+@@ -563,14 +563,15 @@ func createLocalFiles(baseFile, projectName string, binaryFlag, metadataFlag, w
+ 			applySignature(fileLocation, signature, binaryFlag, metadataFlag, watermarkFlag)
+ 			fileHash = getHash(fileLocation)
+ 			updatedDB += target + "," + fileHash + "," + fileLocation + "\n"
+-
+ 		}
+-		err = ioutil.WriteFile(filepath.Join(projectDir, "db.csv"), []byte(updatedDB), 0644)
+-		if err != nil {
+-			color.Red("Can't write to the database")
+-			fmt.Println(err)
+-			os.Exit(1)
+-		}
++	}
++
++	// Write database once after loop completes
++	err = ioutil.WriteFile(filepath.Join(projectDir, "db.csv"), []byte(updatedDB), 0644)
++	if err != nil {
++		color.Red("Can't write to the database")
++		fmt.Println(err)
++		os.Exit(1)
+ 	}
+ }
+

@@ -1,0 +1,45 @@
+--- a/main.go
++++ b/main.go
+@@ -33,7 +33,12 @@ import (
+ 	"gopkg.in/gomail.v2"
+ )
+
+-var currentDir, _ = os.Getwd()
++var currentDir = func() string {
++	dir, err := os.Getwd()
++	if err != nil {
++		panic(fmt.Sprintf("Failed to get current directory: %v", err))
++	}
++	return dir
++}()
+
+ func main() {
+ 	fmt.Println(`
+@@ -308,7 +313,11 @@ func addMetadataSignature(file, signature string) {
+ 				os.Exit(1)
+ 			}
+ 			newCreator := strings.Replace(fileContent, match[0], "<dc:creator>"+signature+"</dc:creator>", 1)
+-			_ = ioutil.WriteFile(coreFile, []byte(newCreator), 0644)
++			err = ioutil.WriteFile(coreFile, []byte(newCreator), 0644)
++			if err != nil {
++				color.Red("Failed to write metadata to core.xml")
++				fmt.Println(err)
++				os.Exit(1)
++			}
+ 			os.Remove(file)
+ 			officeCompress(filepath.Join(workingDir, "temp"), file)
+ 			os.RemoveAll(filepath.Join(workingDir, "temp"))
+@@ -558,7 +567,11 @@ func createLocalFiles(baseFile, projectName string, binaryFlag, metadataFlag, w
+ 				os.Exit(1)
+ 			}
+ 			fileLocation := filepath.Join(privateDir, filepath.Base(baseFile))
+-			_ = CopyTargetFile(baseFile, fileLocation)
++			err = CopyTargetFile(baseFile, fileLocation)
++			if err != nil {
++				color.Red("Failed to copy file")
++				fmt.Println(err)
++				os.Exit(1)
++			}
+ 			applySignature(fileLocation, signature, binaryFlag, metadataFlag, watermarkFlag)
+ 			fileHash = getHash(fileLocation)
+ 			updatedDB += target + "," + fileHash + "," + fileLocation + "\n"

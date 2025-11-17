@@ -1,0 +1,83 @@
+--- a/main.go
++++ b/main.go
+@@ -10,7 +10,6 @@ import (
+ 	"flag"
+ 	"fmt"
+ 	"io"
+-	"io/ioutil"
+ 	"net/http"
+ 	"os"
+ 	"os/exec"
+@@ -169,7 +168,7 @@ func detectWatermarkPDF(file, signature string) bool {
+ 	}
+ 	outPath := strings.ReplaceAll(file, ".pdf", ".txt")
+ 	defer os.Remove(outPath)
+-	content, err := ioutil.ReadFile(outPath)
++	content, err := os.ReadFile(outPath)
+ 	if err != nil {
+ 		color.Red("Couldn't read the PDF file")
+ 		fmt.Println(err)
+@@ -308,7 +307,7 @@ func addMetadataSignature(file, signature string) {
+ 				os.Exit(1)
+ 			}
+ 			newCreator := strings.Replace(fileContent, match[0], "<dc:creator>"+signature+"</dc:creator>", 1)
+-			_ = ioutil.WriteFile(coreFile, []byte(newCreator), 0644)
++			_ = os.WriteFile(coreFile, []byte(newCreator), 0644)
+ 			os.Remove(file)
+ 			officeCompress(filepath.Join(workingDir, "temp"), file)
+ 			os.RemoveAll(filepath.Join(workingDir, "temp"))
+@@ -375,7 +374,7 @@ func officeCompress(source, target string) {
+ 		fmt.Println(err)
+ 		os.Exit(1)
+ 	}
+-	err = ioutil.WriteFile(target, buf.Bytes(), 0644)
++	err = os.WriteFile(target, buf.Bytes(), 0644)
+ 	if err != nil {
+ 		fmt.Println(err)
+ 		os.Exit(1)
+@@ -565,7 +564,7 @@ func createLocalFiles(baseFile, projectName string, binaryFlag, metadataFlag, w
+ 			updatedDB += target + "," + fileHash + "," + fileLocation + "\n"
+
+ 		}
+-		err = ioutil.WriteFile(filepath.Join(projectDir, "db.csv"), []byte(updatedDB), 0644)
++		err = os.WriteFile(filepath.Join(projectDir, "db.csv"), []byte(updatedDB), 0644)
+ 		if err != nil {
+ 			color.Red("Can't write to the database")
+ 			fmt.Println(err)
+@@ -665,7 +664,7 @@ func sendWithSendgrid(toName, toEmail, fromName, fromEmail, subject, bodyFile,
+ 				fmt.Println("No Sendgrid API Key is set in the CONFIG file")
+ 				os.Exit(1)
+ 			} else {
+-				body, err := ioutil.ReadFile(bodyFile)
++				body, err := os.ReadFile(bodyFile)
+ 				if err != nil {
+ 					color.Red("Error occurred while reading the template file")
+ 					fmt.Println(err)
+@@ -699,7 +698,7 @@ func sendWithSendgrid(toName, toEmail, fromName, fromEmail, subject, bodyFile,
+ 				contentType := GetFileContentType(f)
+ 				f.Close()
+ 				attachmentFile := mail.NewAttachment()
+-				dat, err := ioutil.ReadFile(attachment)
++				dat, err := os.ReadFile(attachment)
+ 				if err != nil {
+ 					fmt.Println(err)
+ 				}
+@@ -742,7 +741,7 @@ func sendWithSES(toName, toEmail, fromName, fromEmail, subject, bodyFile, conte
+ 		fmt.Println(err)
+ 		os.Exit(1)
+ 	}
+-	body, err := ioutil.ReadFile(bodyFile)
++	body, err := os.ReadFile(bodyFile)
+ 	if err != nil {
+ 		color.Red("Error occurred while reading the template file")
+ 		fmt.Println(err)
+@@ -804,7 +803,7 @@ func sendWithSMTP(toName, toEmail, fromName, fromEmail, subject, bodyFile, cont
+ 	m := gomail.NewMessage()
+ 	m.SetHeader("From", m.FormatAddress(fromEmail, fromName))
+ 	m.SetHeader("To", toEmail)
+ 	m.SetHeader("Subject", subject)
+-	body, err := ioutil.ReadFile(bodyFile)
++	body, err := os.ReadFile(bodyFile)
+ 	if err != nil {
+ 		color.Red("Error occurred while reading the template file")
+ 		fmt.Println(err)
